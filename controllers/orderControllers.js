@@ -162,12 +162,13 @@ export const createOrder = async (req, res) => {
             });
         }
 
-        // Prices, stock checks and totals are the shared sale rules — the
-        // same ones a credit sale goes through.
+        // Prices, stock checks and totals are the shared sale rules — owners
+        // may adjust a line price for this bill without changing the product.
         let { orderItems, subtotal } = await buildSaleItems({
             userId: req.user.id,
             items,
             session,
+            allowPriceOverride: true,
             allowTaxRateOverride: hasItemTaxRates
         });
 

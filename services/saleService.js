@@ -49,10 +49,8 @@ export const isSaleError = (error) => Boolean(error?.isSaleError);
  * Turns requested { productId, quantity } lines into order items priced from
  * this shop's own products, and adds them up.
  *
- * Prices come from the product, not the client. `allowPriceOverride` lets the
- * owner name a different price for one sale — the same freedom the Sales Note
- * page already gives for bargaining and loose weights — and is off for
- * counter billing.
+ * Prices come from the product unless the caller enables `allowPriceOverride`
+ * for a sale-specific price. This never updates the stored product price.
  */
 export const buildSaleItems = async ({
     userId,
@@ -101,8 +99,8 @@ export const buildSaleItems = async ({
 
         const price = overridden ? Number(item.price) : product.sellingPrice;
 
-        if (!(price >= 0)) {
-            throw fail(400, "Price cannot be negative");
+        if (!Number.isFinite(price) || price < 0) {
+            throw fail(400, "Price must be a finite number of zero or more");
         }
 
         let taxRate;

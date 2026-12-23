@@ -796,6 +796,33 @@ test("counter billing still works exactly as before", async (t) => {
     assert.equal(await stockOf(rice._id), 8, "no failed bill may move stock");
 });
 
+test("counter billing saves a changed item price without changing the product price", async (t) => {
+    if (!transactional) {
+        t.skip("billing uses MongoDB transactions; needs a replica set");
+        return;
+    }
+
+    const rice = await createProduct(shop, { productName: "Rice", stock: 10, sellingPrice: 110 });
+    const response = await as(shop).post("/order/create-order", {
+        items: [{ productId: rice._id, quantity: 2, price: 95 }],
+        paymentMethod: "Cash"
+    });
+
+    assert.equal(response.status, 201);
+    assert.equal(response.body.order.items[0].price, 95);
+    assert.equal(response.body.order.subtotal, 190);
+    assert.equal((await productModel.findById(rice._id)).sellingPrice, 110);
+    assert.equal(await stockOf(rice._id), 8);
+
+    const invalidPrice = await as(shop).post("/order/create-order", {
+        items: [{ productId: rice._id, quantity: 1, price: "Infinity" }],
+        paymentMethod: "Cash"
+    });
+
+    assert.equal(invalidPrice.status, 400);
+    assert.equal(await stockOf(rice._id), 8);
+});
+
 test("the recent-transactions list labels udhar instead of hiding it", async () => {
     const rice = await createProduct(shop, { productName: "Rice", stock: 50, sellingPrice: 110 });
 
